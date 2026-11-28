@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06120e">
+<title>Dừa Tắc</title>
+<script src="/static/vis-network.min.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- ===== Đăng nhập ===== -->
+<div id="login" class="login hidden">
+  <form class="login-card glass" id="loginForm" autocomplete="on">
+    <div class="brand"><div class="logo">◈</div><div><b>Dừa Tắc</b><span>Giám sát mạng nội bộ</span></div></div>
+    <div class="lock">🔒</div>
+    <h2>Chào mừng trở lại</h2>
+    <p class="muted">Đăng nhập để xem bảng giám sát mạng của bạn.</p>
+    <label>Tên đăng nhập<input id="lu" name="username" autocomplete="username" required></label>
+    <label>Mật khẩu<input id="lp" name="password" type="password" autocomplete="current-password" required></label>
+    <div id="loginErr" class="login-err"></div>
+    <button class="btn primary wide" type="submit">Đăng nhập</button>
+    <p class="muted small center">🛡️ Kết nối cục bộ &amp; riêng tư — dữ liệu không rời khỏi mạng của bạn</p>
+  </form>
+</div>
+
+<!-- ===== Ứng dụng ===== -->
+<div id="app" class="app hidden">
+  <aside class="side">
+    <div class="brand"><div class="logo">◈</div><div><b>Dừa Tắc</b><span>Giám sát mạng nội bộ</span></div></div>
+    <div class="nav-label">KHÔNG GIAN</div>
+    <nav id="nav">
+      <a href="#overview" data-v="overview"><i>▦</i>Tổng quan</a>
+      <a href="#devices" data-v="devices"><i>☰</i>Thiết bị</a>
+      <a href="#map" data-v="map"><i>⌘</i>Sơ đồ mạng</a>
+      <a href="#traffic" data-v="traffic"><i>⇅</i>Lưu lượng</a>
+      <a href="#activity" data-v="activity"><i>◷</i>Hoạt động</a>
+      <a href="#settings" data-v="settings"><i>⚙</i>Cài đặt</a>
+    </nav>
+    <div class="side-foot glass">
+      <b>🛡️ Cục bộ &amp; riêng tư</b>
+      <span>Dữ liệu được lưu ngay trên máy chủ của bạn.</span>
+      <div class="collector"><span class="pulse"></span><span id="collector">Bộ thu đang chạy</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="top">
+      <div><h1 id="vTitle">Tổng quan</h1><p id="vSub" class="muted">Tình hình toàn mạng lúc này</p></div>
+      <div class="top-actions">
+        <span class="live"><span class="pulse"></span>Trực tiếp</span>
+        <span class="muted small" id="lastPoll"></span>
+        <button class="btn" id="btnScan">⟳ Quét ngay</button>
+      </div>
+    </header>
+    <div id="cfgErr"></div>
+
+    <section id="v-overview" class="view"></section>
+    <section id="v-devices" class="view"></section>
+    <section id="v-map" class="view">
+      <div class="glass card map-card">
+        <div class="card-head">
+          <div><div class="eyebrow">SƠ ĐỒ THEO CƠ SỞ</div><h3>Bản đồ vị trí thiết bị</h3></div>
+          <div class="row gap">
+            <button class="btn" id="btnDisc">📡 Quét mạng</button>
+            <button class="btn" id="btnSave">💾 Lưu bố cục</button>
+            <button class="btn" id="btnAuto">✨ Tự sắp xếp</button>
+            <button class="btn" id="btnFit">⤢ Vừa khung</button>
+          </div>
+        </div>
+        <div id="net"></div>
+        <div class="legend">
+          <span><i class="lg up"></i>Link đang thông</span>
+          <span><i class="lg down"></i>Mất kết nối</span>
+          <span><i class="lg unk"></i>Chưa rõ / không giám sát</span>
+          <span><i class="lg inf"></i>Suy ra (nối tạm về gateway)</span>
+          <span class="muted">Kéo thả để sắp xếp · bấm thiết bị để xem chi tiết</span>
+        </div>
+      </div>
+    </section>
+    <section id="v-traffic" class="view"></section>
+    <section id="v-activity" class="view"></section>
+    <section id="v-settings" class="view"></section>
+  </main>
+</div>
+
+<div id="drawerBg" class="drawer-bg hidden"></div>
+<aside id="drawer" class="drawer glass"></aside>
+<div id="toast" class="toast"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

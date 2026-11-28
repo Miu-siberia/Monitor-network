@@ -1,0 +1,21 @@
+# Bản cho Docker Desktop (Windows/macOS): mạng bridge, mở cổng 8088.
+# Vẫn quét được LAN và VPN qua máy chủ, nhưng không đọc được ARP của máy -> địa chỉ MAC lấy từ router qua SNMP.
+# Chạy: docker compose -f docker-compose.windows.yml up -d --build
+services:
+  duatac:
+    build: .
+    image: duatac:local
+    container_name: duatac
+    restart: unless-stopped
+    ports:
+      - "8088:8000"
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      # - DUATAC_USER=admin
+      # - DUATAC_PASS=dat-mat-khau-manh-o-day
+      # - TELEGRAM_BOT_TOKEN=
+      # - TELEGRAM_CHAT_ID=
+      # - DUATAC_WEBHOOK_URL=http://192.168.17.136:8123/api/webhook/duatac
+    volumes:
+      - ./config:/config
+      - ./data:/data

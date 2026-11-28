@@ -1,0 +1,111 @@
+# ==========================================================
+#  Dừa Tắc - cấu hình sơ đồ mạng
+#  Sửa file này xong là app tự nạp lại (không cần restart).
+#  Mẫu dưới đây lấy theo lab VAA_Network (CS1 + CS2).
+#  ĐỔI IP / tên cổng cho đúng hệ thống thật trước khi dùng.
+# ==========================================================
+title: "VAA Network Monitor"
+greeting_name: "Nguyễn"   # tên hiện ở lời chào trang Tổng quan
+
+# Đường đi chính hiển thị ở trang Tổng quan (Internet -> ... -> switch truy cập)
+paths:
+  - name: "Cơ sở 1: Internet → truy cập"
+    nodes: [inet, r1, ar1, sw1, zbx]
+  - name: "Cơ sở 2: qua liên kết liên cơ sở"
+    nodes: [fg1, fg2, ar3, sw3]
+
+settings:
+  interval: 10           # giây giữa 2 lần quét
+  ping_timeout: 1        # giây
+  down_after: 2          # lỗi liên tiếp bao nhiêu lần mới báo DOWN (chống chập chờn)
+  snmp_community: ZBX-RO # community mặc định, ghi đè được ở từng thiết bị
+  snmp_version: 2c
+  snmp_timeout: 1
+
+# ---------- Tự phát hiện thiết bị ----------
+# Quét các subnet dưới đây, tự thêm thiết bị vào sơ đồ và tự nối link (LLDP / CDP / bảng MAC / gateway).
+# Thiết bị đã khai báo trong devices: (trùng IP) sẽ không bị thêm lần nữa.
+discovery:
+  enabled: true
+  interval: 300              # giây giữa 2 lần quét mạng (tối thiểu 60)
+  subnets:
+    - {cidr: 192.168.99.0/24, group: cs1}          # VLAN99 quản trị: gán vào Cơ sở 1
+    # - {cidr: 192.168.2.0/24, name: "Mạng nhà", gateway: 192.168.2.1}
+  communities: [ZBX-RO, labcomm, public]           # thử lần lượt để nhận diện bằng SNMP
+  alert_new: true            # báo Telegram/HA khi có thiết bị LẠ vào mạng
+  forget_after_days: 7       # xóa khỏi sơ đồ nếu không thấy quá số ngày này
+  # ports: [22, 80, 443, 445, 554, 3389, 5000, 5001, 8123, 9100, 62078]   # cổng dùng để đoán loại thiết bị
+
+# Mỗi nhóm được vẽ thành 1 khung trên sơ đồ
+groups:
+  - id: cs1
+    name: "Cơ sở 1"
+    color: "#38bdf8"
+  - id: cs2
+    name: "Cơ sở 2"
+    color: "#a78bfa"
+  - id: wan
+    name: "Internet"
+    color: "#f59e0b"
+
+# type: router | switch | firewall | server | ap | wlc | pc | cloud | nas | camera | vpn | other
+# check: ping (mặc định) | tcp:<port> | snmp   (dùng snmp/tcp nếu thiết bị chặn ICMP)
+# snmp: true  -> dùng community mặc định
+# snmp: {community: abc, version: 2c} -> riêng cho thiết bị này
+# Không có host -> chỉ vẽ, không giám sát (ví dụ Cloud).
+devices:
+  # ---------- Internet ----------
+  - {id: inet, name: "Internet", host: 8.8.8.8, type: cloud, group: wan}
+
+  # ---------- Cơ sở 1 ----------
+  - {id: r1, name: CCR2116_1, host: 192.168.210.9, type: router, group: cs1, snmp: true}
+  - {id: r2, name: CCR2116_2, host: 192.168.210.21, type: router, group: cs1, snmp: true}
+  - {id: fg1, name: FG2000, host: 192.168.100.1, type: firewall, group: cs1, snmp: true}
+  - {id: ar1, name: Arista1, host: 192.168.99.2, type: switch, group: cs1, snmp: true}
+  - {id: ar2, name: Arista2, host: 192.168.99.3, type: switch, group: cs1, snmp: true}
+  - {id: sw1, name: Access-SW1, host: 192.168.99.11, type: switch, group: cs1, snmp: true}
+  - {id: sw2, name: Access-SW2, host: 192.168.99.12, type: switch, group: cs1, snmp: true}
+  - {id: wlc, name: "WLC Aruba", host: 192.168.30.10, type: wlc, group: cs1, snmp: true}
+  - {id: srv, name: Server2022, host: 192.168.20.10, type: server, group: cs1, note: "DHCP / NPS / NTP"}
+  - {id: zbx, name: Zabbix, host: 192.168.99.10, type: server, group: cs1, check: "tcp:10051"}
+
+  # ---------- Cơ sở 2 ----------
+  - {id: fg2, name: FG2, host: 192.168.99.15, type: firewall, group: cs2, snmp: true}
+  - {id: ar3, name: Arista-3, host: 192.168.99.4, type: switch, group: cs2, snmp: true}
+  - {id: ar4, name: Arista-4, host: 192.168.99.5, type: switch, group: cs2, snmp: true}
+  - {id: sw3, name: Cisco-3, host: 192.168.99.13, type: switch, group: cs2, snmp: true}
+  - {id: sw4, name: Cisco-4, host: 192.168.99.14, type: switch, group: cs2, snmp: true}
+  - {id: cloud2, name: Cloud2, type: cloud, group: cs2}
+
+# Link giữa 2 thiết bị. from_if / to_if = tên cổng đúng như ifName trên SNMP:
+#   Arista: Ethernet1, Port-Channel10 | Cisco: Gi0/1, Po41 | MikroTik: ether3 | FortiGate: port1
+# Có tên cổng + thiết bị bật SNMP -> link hiện trạng thái cổng thật + băng thông.
+# Không có tên cổng -> link xanh/đỏ theo ping của 2 đầu.
+links:
+  # CS1
+  - {from: inet, to: r1}
+  - {from: inet, to: r2}
+  - {from: r1, to: ar1, to_if: Ethernet1}
+  - {from: r2, to: ar2, to_if: Ethernet1}
+  - {from: fg1, from_if: port3, to: ar1, to_if: Ethernet2}
+  - {from: fg1, from_if: port4, to: ar2, to_if: Ethernet2}
+  - {from: ar1, from_if: Port-Channel10, to: ar2, to_if: Port-Channel10, label: "MLAG peer-link"}
+  - {from: sw1, from_if: Po41, to: ar1}
+  - {from: sw2, from_if: Po40, to: ar2}
+  - {from: ar1, to: wlc, label: "Eth10"}
+  - {from: ar1, to: srv, label: "Eth9"}
+  - {from: sw1, to: zbx}
+
+  # Liên kết CS1 <-> CS2
+  - {from: fg1, from_if: port1, to: fg2, to_if: port1, label: "Liên cơ sở"}
+  - {from: fg1, from_if: port7, to: ar1, to_if: Ethernet11, label: "Campus bridge"}
+
+  # CS2
+  - {from: cloud2, to: fg2, to_if: port2}
+  - {from: fg2, from_if: port3, to: ar3, to_if: Ethernet1}
+  - {from: fg2, from_if: port4, to: ar4, to_if: Ethernet1}
+  - {from: ar3, to: ar4, label: "MLAG peer-link"}
+  - {from: sw3, from_if: Gi0/0, to: ar3, to_if: Ethernet2}
+  - {from: sw3, from_if: Gi0/1, to: ar4, to_if: Ethernet5}
+  - {from: sw4, from_if: Gi0/0, to: ar4, to_if: Ethernet2}
+  - {from: sw4, from_if: Gi0/1, to: ar3, to_if: Ethernet5}

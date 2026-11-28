@@ -1,0 +1,23 @@
+# Bản cho Synology / Linux: chạy mạng "host" để đọc được bảng ARP (địa chỉ MAC, hãng sản xuất)
+# và quét LAN trực tiếp như một máy trong mạng. Trên Windows dùng docker-compose.windows.yml.
+services:
+  duatac:
+    build: .
+    image: duatac:local
+    container_name: duatac
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+      - PORT=8088            # mở web: http://<IP-NAS>:8088
+      # Bật đăng nhập (nên bật nếu đưa ra ngoài qua Reverse Proxy):
+      # - DUATAC_USER=admin
+      # - DUATAC_PASS=dat-mat-khau-manh-o-day
+      # Cảnh báo Telegram (thiết bị/link mất kết nối, thiết bị lạ vào mạng):
+      # - TELEGRAM_BOT_TOKEN=
+      # - TELEGRAM_CHAT_ID=
+      # Đẩy sự kiện sang Home Assistant (automation trigger: webhook, id duatac):
+      # - DUATAC_WEBHOOK_URL=http://192.168.17.136:8123/api/webhook/duatac
+    volumes:
+      - ./config:/config     # config.yaml
+      - ./data:/data         # bố cục, nhật ký, kho thiết bị đã phát hiện
